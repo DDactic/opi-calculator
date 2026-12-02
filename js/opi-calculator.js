@@ -4,6 +4,14 @@
  * Implements the OPI v1.4.0 specification for measuring DDoS resilience.
  * See: https://github.com/ddactic/opi-calculator
  *
+ * Changelog v1.6.2:
+ *  - No-evidence defaults aligned with the backend scorer ("no evidence = low").
+ *    An exposed origin with no L3/L4 evidence (no scrubbing center, ISP tier, or
+ *    upstream pipeline) now scores L3/L4 20 (was 50) and evasion resistance 10
+ *    (was 30), instead of assuming mid-tier protection that was never observed.
+ *    Detected-vendor, scrubbing, on-prem, and CDN-fronted scoring are unchanged.
+ *    Closes the public-calculator vs DDactic backend parity gap for bare origins.
+ *
  * Changelog v1.6.1:
  *  - CDN mesh topology (Section 4.2.7): anycast CDNs are not uniform. Full-mesh
  *    networks (Cloudflare, Fastly, Akamai, CloudFront, Google) run a globally
@@ -694,7 +702,9 @@ function l3l4ResilienceScore({
   } else if (pipelineBase !== null) {
     base = pipelineBase - (exposedOrigins > 0 ? 15 : 0);
   } else {
-    base = exposedOrigins === 0 ? 85 : 50;
+    // v1.6.2: no L3/L4 evidence at all. Exposed origin scores low (20, "no evidence
+    // = low"), matching the backend; a non-exposed origin with no evidence stays 85.
+    base = exposedOrigins === 0 ? 85 : 20;
   }
 
   base = Math.max(20, base);
@@ -804,7 +814,9 @@ function evasionResistanceScore({ cdnQuality = 'none', cdnCoverage = 0, hasCdn =
       }
     }
   }
-  const avgDepth = depths.length > 0 ? Math.round(depths.reduce((s, d) => s + d, 0) / depths.length) : 30;
+  // v1.6.2: no vendor detected = no evasion-resistance evidence -> low default (10, was 30),
+  // matching the backend. Detected vendors still use their measured bot-detection depth.
+  const avgDepth = depths.length > 0 ? Math.round(depths.reduce((s, d) => s + d, 0) / depths.length) : 10;
 
   // v1.6.1: regional/semi-mesh anycast CDNs reconcile behavioral state across
   // clusters asynchronously, widening the evasion window. Resolve the mesh
@@ -961,7 +973,7 @@ function calculateOPI({
     assetCount: filteredAssets.length,
     excludedAssetCount: assets.length - filteredAssets.length,
     hardeningPotential: hp,
-    version: '1.6.1',
+    version: '1.6.2',
   };
 }
 

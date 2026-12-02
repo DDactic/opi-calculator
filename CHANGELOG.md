@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Calculator v1.6.2: no-evidence defaults aligned with the reference backend
+  scorer. An exposed origin with no L3/L4 evidence (no scrubbing center, ISP
+  tier, or upstream pipeline) now scores L3/L4 20 (was 50) and evasion
+  resistance 10 (was 30); detected-vendor, scrubbing, on-prem, and CDN-fronted
+  scoring are unchanged. This lowers self-scores for bare, directly-exposed
+  origins and closes the parity gap with the DDactic backend engine.
+
 ### Planned
 - Protocol detection test suite
 - Conformance test framework
